@@ -1,0 +1,28 @@
+# Launch VaultCloud together with Prometheus (:9090) & Grafana (:3000):
+#   docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d --build
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: vaultcloud-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - vaultcloud
+
+  grafana:
+    image: grafana/grafana-oss:11.2.2
+    container_name: vaultcloud-grafana
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=vaultcloud
+    volumes:
+      - ./ops/grafana-datasource.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro
+    depends_on:
+      - prometheus

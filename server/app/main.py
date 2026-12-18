@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_config_manager
 from app.database import get_db
+from app.metrics import metrics_registry
 from app.routers import auth, disks, files, settings, setup, vpn
 
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
@@ -33,6 +35,15 @@ def create_app() -> FastAPI:
         expose_headers=["Content-Disposition", "Content-Range", "Accept-Ranges"],
     )
 
+    @app.middleware("http")
+    async def prometheus_telemetry_middleware(request: Request, call_next):
+        start = time.perf_counter()
+        response = await call_next(request)
+        elapsed = time.perf_counter() - start
+        if request.url.path != "/metrics":
+            metrics_registry.observe_request(request.method, request.url.path, response.status_code, elapsed)
+        return response
+
     # Register API routers
     app.include_router(setup.router)
     app.include_router(auth.router)
@@ -44,6 +55,13 @@ def create_app() -> FastAPI:
     @app.get("/api/health", tags=["system"])
     def health() -> dict[str, str]:
         return {"status": "ok", "service": get_config_manager().config.server.cloud_name}
+
+    @app.get("/metrics", tags=["observability"], include_in_schema=True)
+    def prometheus_metrics() -> Response:
+        return PlainTextResponse(
+            content=metrics_registry.render_prometheus(),
+            media_type="text/plain; version=0.0.4; charset=utf-8",
+        )
 
     # Serve Mobile PWA / Admin Web UI
     if WEB_DIR.exists():

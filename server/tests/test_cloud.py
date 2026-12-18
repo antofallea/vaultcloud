@@ -470,3 +470,23 @@ def test_vpn_wireguard_and_full_settings(env_client):
     guest_headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
     assert client.get("/api/settings", headers=guest_headers).status_code == 403
     assert client.get(f"/api/vpn/peers/{peer1['id']}/config", headers=guest_headers).status_code == 403
+
+
+def test_prometheus_metrics_endpoint(env_client):
+    client, tmp = env_client
+    init = _init_cloud(client, tmp / "disk_metrics")
+    headers = {"Authorization": f"Bearer {init['access_token']}"}
+
+    # Trigger several tracked endpoints
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/files", headers=headers).status_code == 200
+
+    res = client.get("/metrics")
+    assert res.status_code == 200
+    assert "text/plain" in res.headers["content-type"]
+    body = res.text
+    assert "vaultcloud_uptime_seconds" in body
+    assert 'vaultcloud_http_requests_total{method="GET",path="/api/health",status="200"}' in body
+    assert "vaultcloud_http_request_duration_seconds_bucket" in body
+    assert "vaultcloud_registered_users 1" in body
+    assert "vaultcloud_storage_disk_free_bytes" in body
