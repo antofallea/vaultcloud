@@ -16,6 +16,18 @@
 
 ---
 
+## Live Interface Preview
+
+| WireGuard VPN & Peer QR Manager | Real-Time Linux Disk Selector & Migration |
+| :---: | :---: |
+| ![WireGuard VPN Panel](docs/screenshots/vpn-wireguard.png) | ![Disk Selector Panel](docs/screenshots/disk-selector.png) |
+
+<p align="center">
+  <img src="docs/screenshots/gallery-dashboard.png" alt="VaultCloud Photo & Video Gallery" width="85%" />
+</p>
+
+---
+
 ## System Architecture
 
 ```mermaid
