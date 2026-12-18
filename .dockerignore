@@ -1,0 +1,10 @@
+.git
+.github
+server/.venv
+**/__pycache__
+.pytest_cache
+data
+storage
+certs
+mobile_app
+*.log

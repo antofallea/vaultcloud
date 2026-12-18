@@ -1,0 +1,18 @@
+services:
+  vaultcloud:
+    build: .
+    container_name: vaultcloud
+    restart: unless-stopped
+    ports:
+      - "8443:8443"
+    volumes:
+      # Persistent SQLite DB & configuration
+      - ./data:/app/data
+      - ./config:/app/config
+      - ./vpn:/app/vpn
+      # Mount ANY host disk or external drive you want to use as storage:
+      - ${VAULTCLOUD_HOST_DISK:-./storage}:/mnt/cloud-disk
+    environment:
+      - VAULTCLOUD_BASE_DIR=/app
+      - VAULTCLOUD_DATA_DIR=/app/data
+      - VAULTCLOUD_CONFIG_PATH=/app/config/config.json
