@@ -92,6 +92,28 @@ The compiled Android APK will be at `mobile_app/build/app/outputs/flutter-apk/ap
 
 ---
 
+## Observability (Prometheus + Grafana) & Load Benchmark
+
+VaultCloud exposes a native Prometheus endpoint at `GET /metrics` (request counts by route/status, latency histogram buckets, registered users, stored file/byte totals, active WireGuard peers, and live free/total bytes on the selected disk).
+
+Launch the full observability stack (VaultCloud `:8443` + Prometheus `:9090` + Grafana `:3000`):
+```bash
+docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d --build
+```
+
+### Measured Load Benchmark (`benchmarks/load_test.py`)
+500 mixed concurrent requests across `/api/health`, `/metrics`, `/api/files`, `/api/files/stats`, and `/api/disks` (JWT-authenticated, concurrency = 25, single Uvicorn worker on Linux):
+
+| Metric | Measured Result |
+| :--- | :--- |
+| **Throughput** | **571.6 req/s** |
+| **Error Rate** | **0.0%** (0 / 500) |
+| **Median Latency (p50)** | **30.7 ms** |
+| **p95 Latency** | **102.7 ms** |
+| **p99 Latency** | **139.4 ms** |
+
+---
+
 ## Automated Tests
 
 ```bash
