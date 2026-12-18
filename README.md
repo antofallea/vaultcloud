@@ -1,104 +1,104 @@
-# VaultCloud — Cloud Personale Self-Hosted con VPN WireGuard & App Mobile
+# VaultCloud — Self-Hosted Personal Cloud with Dynamic Disk Selection, WireGuard VPN & Mobile App
 
-Cloud personale completo, modulare e **totalmente configurabile** per salvare **foto, video e file** scegliendo liberamente il disco di archiviazione, protetto da **autenticazione Email + Password (Argon2id + JWT)** e accessibile da telefono tramite **VPN WireGuard**, **App Flutter (Android & iOS)** e **Mobile PWA installabile subito**.
+<p align="left">
+  <a href="https://github.com/antofallea/vaultcloud/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/antofallea/vaultcloud/ci.yml?style=for-the-badge&label=CI&logo=githubactions" alt="VaultCloud CI" />
+  </a>
+  <img src="https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/WireGuard-VPN-88171A?style=for-the-badge&logo=wireguard&logoColor=white" alt="WireGuard" />
+  <img src="https://img.shields.io/badge/Flutter-Android_%26_iOS-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge" alt="MIT License" />
+</p>
+
+**VaultCloud** is a fully configurable, self-hosted personal cloud platform engineered for storing **photos, videos, and files** on **any host disk or external drive** you select at runtime, secured by **Email + Password authentication (Argon2id + JWT)** and remote access over an integrated **WireGuard VPN** with QR-code device provisioning, an **installable Mobile PWA**, and a **dedicated Flutter mobile app (Android & iOS)**.
 
 ---
 
-## Struttura del Progetto
+## System Architecture
 
-```text
-personal-cloud/
-├── config.json                    # Configurazione centrale (creata automaticamente e modificabile da UI)
-├── server/                        # Backend FastAPI + SQLite + Storage Engine + WireGuard Manager
-│   ├── app/                       # API REST, auth Argon2/JWT, disk discovery, streaming video 206, VPN
-│   ├── web/                       # Mobile PWA installabile + Pannello Admin Web
-│   └── tests/                     # Suite di test automatici pytest
-├── mobile_app/                    # App Mobile dedicata in Flutter (Android & iOS)
-├── vpn/
-│   ├── setup-wireguard.sh         # Installa e configura automaticamente la VPN WireGuard (wg0)
-│   └── sync-wg-config.sh          # Sincronizza i dispositivi VPN a caldo senza disconnettere nessuno
-└── scripts/
-    ├── start-cloud.sh             # Avvia il server cloud
-    ├── generate-tls-cert.sh       # Abilita HTTPS con certificato TLS locale (LAN + IP VPN)
-    └── install-systemd.sh         # Installa VaultCloud come servizio all'avvio del PC
+```mermaid
+flowchart LR
+    Phone["Mobile Clients<br/>Flutter App (Android/iOS) · Installable PWA"]
+    WG["WireGuard VPN Tunnel<br/>X25519 · Split/Full Tunnel · QR Provisioning"]
+    API["VaultCloud Backend (FastAPI)<br/>Argon2id + JWT · Chunked Uploads · HTTP 206 Video Stream · EXIF Thumbnails"]
+    DB[("SQLite WAL<br/>Users · Sessions · Files · VPN Peers · Audit")]
+    Disks["Dynamic Storage Engine (lsblk)<br/>Hot Disk Switching · Quotas · Live File Migration"]
+
+    Phone -->|Encrypted UDP 51820| WG
+    WG -->|10.88.0.1:8443| API
+    API --> DB
+    API --> Disks
 ```
 
 ---
 
-## 1. Avvio Rapido del Cloud
+## Key Features
 
+- **Dynamic Disk Selection & Live Migration**: Automatically detects mounted Linux drives/partitions (`lsblk`), tests writeability, lets admins switch storage paths on the fly without losing access to previously saved files, and optionally migrates existing blobs onto the newly chosen disk.
+- **Email & Password Authentication**: Argon2id password hashing, short-lived JWT access tokens + database-backed revocable refresh sessions, sliding-window brute-force rate limiting, role-based admin user management, and first-run guided setup wizard.
+- **Photos, Videos & Files**:
+  - Single & **chunked resumable uploads** for large 4K videos.
+  - Automatic EXIF-oriented JPEG thumbnails via Pillow.
+  - Native **HTTP `206 Partial Content` Range streaming** for smooth mobile video scrubbing.
+  - Nested folders, search, favorites, soft-delete trash/restore, and per-user quotas.
+- **Integrated WireGuard VPN Manager**: Pure-Python X25519 keypair + PresharedKey generation, automated server `wg0.conf` rendering, Split-Tunnel vs Full-Tunnel per-device client `.conf` export, and instant scannable **PNG QR codes** for the official WireGuard mobile app.
+- **Fully Configurable**: Atomic `config.json` editable live via `/api/settings` and the web/mobile UI (upload limits, quotas, allowed/blocked extensions, `YYYY-MM` media auto-organization, password/lockout policy, thumbnails, VPN parameters, TLS/HTTPS).
+- **Dual Mobile Experience**: Built-in **Mobile-First PWA** (installable directly from Android/iOS browser) + dedicated **Flutter mobile app** (`mobile_app/`).
+
+---
+
+## Quick Start
+
+### Option A — Native Linux (Recommended for full host disk discovery & WireGuard)
 ```bash
-cd /home/antofallea/personal-cloud
+git clone https://github.com/antofallea/vaultcloud.git
+cd vaultcloud
+python3 -m venv server/.venv
+server/.venv/bin/pip install -r server/requirements.txt
 ./scripts/start-cloud.sh
 ```
+Open `http://localhost:8443` to complete the guided **First-Run Setup Wizard** (create admin account, pick your storage disk, and configure WireGuard).
 
-Apri il browser su:
-- Locale: `http://localhost:8443`
-- Dalla rete Wi-Fi / telefono: `http://<IP-LOCALE-DEL-PC>:8443`
-
-Al **primo avvio** si aprirà la **Configurazione Guidata**:
-1. Scegli il nome del cloud e crea il tuo account **Admin (Email + Password)**.
-2. **Scegli il disco** su cui salvare foto, video e file (rilevamento automatico di tutti i dischi e partizioni, es. `/run/media/antofallea/XOS`, dischi USB esterni, o percorso personalizzato).
-3. Inserisci facoltativamente il tuo **Endpoint Pubblico VPN** (IP pubblico o dominio DDNS gratuito es. DuckDNS) per collegarti anche fuori casa in 4G/5G.
-
----
-
-## 2. Configurazione VPN WireGuard
-
-### Sul Server (questo PC):
+### Option B — Docker Compose
 ```bash
-sudo /home/antofallea/personal-cloud/vpn/setup-wireguard.sh
+VAULTCLOUD_HOST_DISK=/path/to/your/disk docker compose up -d --build
 ```
-Questo script:
-- installa `wireguard-tools` e `iptables` se mancanti,
-- abilita IPv4 forwarding,
-- installa `/etc/wireguard/wg0.conf` generato da VaultCloud,
-- apre la porta UDP `51820` sul firewall UFW (se attivo),
-- avvia e abilita `wg-quick@wg0` al boot.
-
-### Per collegare il Telefono via VPN:
-1. Apri VaultCloud → scheda **VPN WireGuard**.
-2. Crea un nuovo dispositivo (es. *"Il mio Telefono"*) scegliendo **Split Tunnel** (solo traffico verso il cloud) o **Full Tunnel** (tutto il traffico protetto dalla VPN).
-3. Applica il nuovo peer sul server con:
-   ```bash
-   sudo /home/antofallea/personal-cloud/vpn/sync-wg-config.sh
-   ```
-4. Installa l'app ufficiale **WireGuard** su Android/iOS → premi **+** → **Scansiona da codice QR** (oppure importa il file `.conf`).
-5. Attiva la VPN e collegati al cloud all'indirizzo:
-   **`http://10.88.0.1:8443`** (o `https://10.88.0.1:8443` se hai eseguito `./scripts/generate-tls-cert.sh`).
-
-> **Accesso da fuori casa (4G/5G):** imposta sul router di casa un **Port Forwarding UDP 51820** verso l'IP locale di questo PC, e inserisci il tuo IP pubblico o dominio DDNS (es. `miocloud.duckdns.org`) nelle impostazioni VPN del cloud.
 
 ---
 
-## 3. App Mobile da Telefono
+## WireGuard VPN Setup (Linux Server)
 
-Hai **due modalità** pronte all'uso:
-
-### A) Installazione Immediata come App (Mobile PWA — Android & iOS)
-1. Apri `http://10.88.0.1:8443` (via VPN) o `http://<IP-LAN>:8443` dal browser del telefono (Chrome su Android, Safari su iOS).
-2. Tocca **"Aggiungi a schermata Home" / "Installa app"**.
-3. Si apre a schermo intero come un'app nativa, con galleria foto/video, streaming video, upload a blocchi per video pesanti, gestione file, scelta disco e QR code VPN.
-
-### B) App Nativa Flutter (`mobile_app/`) — Compilazione APK Android / iOS
-Quando hai Flutter SDK installato:
 ```bash
-cd /home/antofallea/personal-cloud/mobile_app
+# 1. Install & start WireGuard wg0 using VaultCloud's generated config
+sudo ./vpn/setup-wireguard.sh
+
+# 2. After adding or revoking mobile devices in the UI, live-sync peers with zero downtime
+sudo ./vpn/sync-wg-config.sh
+```
+Scan the QR code from the **VPN WireGuard** tab in VaultCloud using the official WireGuard mobile app, then connect to `http://10.88.0.1:8443`.
+
+---
+
+## Flutter Mobile App (`mobile_app/`)
+
+```bash
+cd mobile_app
 flutter pub get
 flutter build apk --release
 ```
-Troverai l'APK pronto da installare sul telefono in:
-`mobile_app/build/app/outputs/flutter-apk/app-release.apk`
+The compiled Android APK will be at `mobile_app/build/app/outputs/flutter-apk/app-release.apk`.
 
 ---
 
-## 4. Avvio Automatico al Boot & HTTPS Opzionale
+## Automated Tests
 
-- **Abilita HTTPS locale (TLS):**
-  ```bash
-  /home/antofallea/personal-cloud/scripts/generate-tls-cert.sh
-  ```
-- **Avvio automatico del cloud come servizio Linux (systemd):**
-  ```bash
-  sudo /home/antofallea/personal-cloud/scripts/install-systemd.sh
-  ```
+```bash
+cd server
+.venv/bin/pytest -v tests/test_cloud.py
+```
+
+## License
+
+Released under the [MIT License](LICENSE).
