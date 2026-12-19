@@ -9,6 +9,9 @@
   <img src="https://img.shields.io/badge/WireGuard-VPN-88171A?style=for-the-badge&logo=wireguard&logoColor=white" alt="WireGuard" />
   <img src="https://img.shields.io/badge/Flutter-Android_%26_iOS-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" />
   <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
+  <a href="https://github.com/antofallea/vaultcloud/releases">
+    <img src="https://img.shields.io/github/v/release/antofallea/vaultcloud?style=for-the-badge&color=0ea5e9" alt="Latest Release" />
+  </a>
   <img src="https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge" alt="MIT License" />
 </p>
 
@@ -46,6 +49,21 @@ flowchart LR
 
 ---
 
+## Why VaultCloud?
+
+Most self-hosted cloud stacks either require heavy multi-container orchestration (PostgreSQL + Redis + ML workers + reverse proxy + separate VPN container) or lack integrated mobile/VPN provisioning. VaultCloud targets a **lightweight, single-binary/single-container Linux home-server** workflow:
+
+| Capability | VaultCloud | Nextcloud | Immich | FileBrowser |
+| :--- | :---: | :---: | :---: | :---: |
+| **Single lightweight service (SQLite WAL)** | Yes | No (PHP + DB + Redis) | No (Postgres + Redis + ML) | Yes |
+| **Live Linux disk discovery (`lsblk`) & blob migration** | **Yes** | Manual config | Manual mount | Manual mount |
+| **Built-in WireGuard VPN & QR peer provisioning** | **Yes** | No | No | No |
+| **Chunked uploads + HTTP 206 video streaming** | **Yes** | Yes | Yes | Partial |
+| **Installable Mobile PWA + Flutter App** | **Yes** | Native app | Native app | Web only |
+| **Native Prometheus `/metrics` + Grafana stack** | **Yes** | External exporter | Yes | No |
+
+---
+
 ## Key Features
 
 - **Dynamic Disk Selection & Live Migration**: Automatically detects mounted Linux drives/partitions (`lsblk`), tests writeability, lets admins switch storage paths on the fly without losing access to previously saved files, and optionally migrates existing blobs onto the newly chosen disk.
@@ -73,7 +91,18 @@ server/.venv/bin/pip install -r server/requirements.txt
 ```
 Open `http://localhost:8443` to complete the guided **First-Run Setup Wizard** (create admin account, pick your storage disk, and configure WireGuard).
 
-### Option B — Docker Compose
+### Option B — Prebuilt Docker Image (GHCR, Zero Build)
+```bash
+docker run -d --name vaultcloud \
+  -p 8443:8443 \
+  -v $(pwd)/data:/app/data \
+  -v $(pwd)/config:/app/config \
+  -v $(pwd)/vpn:/app/vpn \
+  -v /path/to/your/disk:/mnt/cloud-disk \
+  ghcr.io/antofallea/vaultcloud:latest
+```
+
+### Option C — Docker Compose (Build from Source)
 ```bash
 VAULTCLOUD_HOST_DISK=/path/to/your/disk docker compose up -d --build
 ```
