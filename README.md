@@ -1,6 +1,9 @@
 # VaultCloud — Self-Hosted Personal Cloud with Dynamic Disk Selection, WireGuard VPN & Mobile App
 
 <p align="left">
+  <a href="https://antofallea.github.io/vaultcloud/">
+    <img src="https://img.shields.io/badge/Live_Site-antofallea.github.io-0284c7?style=for-the-badge&logo=githubpages&logoColor=white" alt="Live Showcase Site" />
+  </a>
   <a href="https://github.com/antofallea/vaultcloud/actions/workflows/ci.yml">
     <img src="https://img.shields.io/github/actions/workflow/status/antofallea/vaultcloud/ci.yml?style=for-the-badge&label=CI&logo=githubactions" alt="VaultCloud CI" />
   </a>
